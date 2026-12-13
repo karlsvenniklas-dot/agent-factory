@@ -19,22 +19,33 @@ See `docs/CONTRACT.md` for the full interface contract.
 
 ## Prerequisites
 - `ffmpeg` / `ffprobe` on PATH
-- whisper.cpp built at `/Users/andersbj/Projekt/whisper.cpp` with the
-  `ggml-large-v3-turbo.bin` model (paths configurable in `backend/.env`)
-- Python 3.12+ and Node 18+
+- Python 3.11+ and Node 18+
+- Optional: an [OpenRouter](https://openrouter.ai) API key for mood analysis,
+  AI chat, image/video generation and filter vibe-coding
+- Optional: whisper.cpp for lyrics (see below)
 
 ## Setup
 ```bash
-# backend (venv reuses system numpy/scipy)
-cd backend
-python3 -m venv --system-site-packages venv
-./venv/bin/pip install -r requirements.txt
-cp .env.example .env   # fill in OPENROUTER_API_KEY + whisper paths
-
-# frontend
-cd ../frontend
-npm install
+./setup.sh          # backend venv + deps, backend/.env, frontend deps
 ```
+Then put your `OPENROUTER_API_KEY` in `backend/.env`.
+
+### Lyrics (optional)
+```bash
+scripts/install_whisper.sh          # builds whisper.cpp + large-v3-turbo model (~1.6 GB)
+scripts/install_whisper.sh base     # smaller/faster model (~150 MB)
+```
+This installs into `backend/tools/whisper.cpp`, which the backend finds
+automatically; an existing `whisper-cli` on PATH also works, or set
+`WHISPER_CLI` / `WHISPER_MODEL` in `backend/.env`.
+
+### What works without the optional parts
+| Missing | Effect |
+|---------|--------|
+| OpenRouter key | Mood falls back to audio features; chat and filter chat say a key is needed |
+| whisper.cpp | Songs analyse fine, the lyric column stays empty |
+
+`GET /api/health` reports `whisper_model_ready`.
 
 ## Run
 ```bash

@@ -87,6 +87,9 @@ def animate(pid: str, asset_id: str, body: AnimateRequest) -> dict:
 
 @router.patch("/{asset_id}")
 def update_media(pid: str, asset_id: str, body: MediaUpdate) -> dict:
+    existing = db.get_media(asset_id)
+    if existing is None or existing["project_id"] != pid:
+        raise HTTPException(404, "Asset not found")
     asset = db.update_media(asset_id, label=body.label, tags=body.tags)
     if asset is None:
         raise HTTPException(404, "Asset not found")
@@ -95,6 +98,9 @@ def update_media(pid: str, asset_id: str, body: MediaUpdate) -> dict:
 
 @router.delete("/{asset_id}")
 def delete_media(pid: str, asset_id: str) -> Response:
+    existing = db.get_media(asset_id)
+    if existing is None or existing["project_id"] != pid:
+        return Response(status_code=204)
     asset = db.delete_media(asset_id)
     if asset:
         for rel in (asset.get("path"), asset.get("thumb_path")):

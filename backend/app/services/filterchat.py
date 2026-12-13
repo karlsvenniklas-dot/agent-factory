@@ -93,6 +93,9 @@ def chat(fid: str, user_message: str) -> dict:
     f = filters.get_filter(fid)
     if not f:
         return {"error": "filter not found"}
+    if not config.OPENROUTER_API_KEY:
+        return {"error": "Filter chat needs OPENROUTER_API_KEY in backend/.env "
+                         "(restart the backend after adding it)."}
 
     history = filters.read_chat(fid)
     convo = [{"role": "system", "content": _system_prompt(f["code"])}]

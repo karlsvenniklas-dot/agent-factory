@@ -15,3 +15,6 @@ frontend/dist/
 
 # OS
 .DS_Store
+
+# Optional local tooling (scripts/install_whisper.sh)
+backend/tools/

@@ -7,6 +7,7 @@ frontend can load any stored asset by its db-stored relative path.
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 
@@ -37,13 +38,22 @@ FILTERS_DIR = DATA_DIR / "filters"
 BUILTIN_FILTERS_DIR = BACKEND_DIR / "filters_builtin"
 
 # ── external tooling ─────────────────────────────────────────────────────────
-WHISPER_CLI = os.environ.get(
-    "WHISPER_CLI", "/Users/andersbj/Projekt/whisper.cpp/build/bin/whisper-cli"
+def _default_whisper_cli() -> str:
+    """Prefer a whisper-cli on PATH, then the repo-local build from
+    scripts/install_whisper.sh."""
+    on_path = shutil.which("whisper-cli")
+    if on_path:
+        return on_path
+    return str(BACKEND_DIR / "tools" / "whisper.cpp" / "build" / "bin" / "whisper-cli")
+
+
+WHISPER_CLI = os.environ.get("WHISPER_CLI") or _default_whisper_cli()
+WHISPER_MODEL = os.environ.get("WHISPER_MODEL") or str(
+    BACKEND_DIR / "tools" / "whisper.cpp" / "models" / "ggml-large-v3-turbo.bin"
 )
-WHISPER_MODEL = os.environ.get(
-    "WHISPER_MODEL",
-    "/Users/andersbj/Projekt/whisper.cpp/models/ggml-large-v3-turbo.bin",
-)
+# Smallest file accepted as a complete model. ggml-tiny is ~75MB, so the
+# default rejects truncated downloads without locking out smaller models.
+WHISPER_MIN_MODEL_BYTES = int(os.environ.get("WHISPER_MIN_MODEL_BYTES", 50_000_000))
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
 FFPROBE = os.environ.get("FFPROBE", "ffprobe")
 
@@ -81,7 +91,13 @@ def rel_to_data(path: Path) -> str:
 
 
 def whisper_model_ready() -> bool:
-    """The large-v3-turbo model is ~1.55GB; treat partial downloads as not
-    ready so lyric extraction degrades gracefully instead of crashing."""
-    p = Path(WHISPER_MODEL)
-    return p.exists() and p.stat().st_size > 1_000_000_000
+    """True when both whisper-cli and a complete-looking model exist; partial
+    downloads count as not ready so lyric extraction degrades gracefully."""
+    cli = Path(WHISPER_CLI)
+    model = Path(WHISPER_MODEL)
+    return (
+        cli.is_file()
+        and os.access(cli, os.X_OK)
+        and model.is_file()
+        and model.stat().st_size >= WHISPER_MIN_MODEL_BYTES
+    )

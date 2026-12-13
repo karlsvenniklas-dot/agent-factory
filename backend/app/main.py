@@ -1,6 +1,9 @@
 """FastAPI application entrypoint for the AI Music Video Studio backend."""
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -14,7 +17,15 @@ from .services import filters as filters_service
 # Ensure storage dirs exist before mounting StaticFiles at import time.
 config.ensure_dirs()
 
-app = FastAPI(title="AI Music Video Studio")
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    config.ensure_dirs()
+    db.init_db()
+    filters_service.seed_builtins()
+    yield
+
+
+app = FastAPI(title="AI Music Video Studio", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -23,13 +34,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def _startup() -> None:
-    config.ensure_dirs()
-    db.init_db()
-    filters_service.seed_builtins()
 
 
 app.include_router(projects.router)
