@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- microphone body -->
+  <rect x="12" y="2" width="8" height="14" rx="4" fill="#6366f1"/>
+  <!-- microphone stand arc -->
+  <path d="M8 16a8 8 0 0 0 16 0" stroke="#6366f1" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <!-- stand pole -->
+  <line x1="16" y1="24" x2="16" y2="29" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/>
+  <!-- base -->
+  <line x1="11" y1="29" x2="21" y2="29" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/>
+  <!-- inner shine -->
+  <rect x="14" y="5" width="2" height="6" rx="1" fill="white" opacity="0.3"/>
+</svg>
